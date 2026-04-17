@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kevin Pay v18 - Backup & Restore</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --accent: #facc15;
+            --success: #4ade80;
+            --danger: #f87171;
+            --blue: #38bdf8;
+            --text-dim: #94a3b8;
+        }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: #fff; margin: 0; padding: 15px; }
+        .container { max-width: 500px; margin: auto; }
+        
+        .header-area { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .header-area h1 { color: var(--accent); margin: 0; font-size: 1.5rem; letter-spacing: 1px; }
+        
+        .btn-reset { 
+            background: rgba(248, 113, 113, 0.1); color: var(--danger); border: 1px solid var(--danger); 
+            padding: 8px 12px; border-radius: 8px; font-size: 0.7rem; cursor: pointer; font-weight: bold;
+        }
+
+        .stat-card-main { background: var(--card); padding: 15px; border-radius: 12px; border: 1px solid var(--success); margin-bottom: 10px; text-align: center; }
+        .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .stat-card-sub { background: var(--card); padding: 12px; border-radius: 12px; border: 1px solid #334155; }
+        
+        small { color: var(--text-dim); font-size: 0.65rem; text-transform: uppercase; display: block; font-weight: 600; }
+        .amount { font-weight: bold; display: block; margin-top: 5px; }
+        .f-lg { font-size: 1.6rem; color: var(--success); }
+        .f-md { font-size: 1.1rem; }
+
+        .tabs { display: flex; gap: 5px; margin-bottom: 15px; }
+        .tab-btn { flex: 1; padding: 10px; border: none; border-radius: 8px; background: var(--card); color: var(--text-dim); cursor: pointer; font-size: 0.8rem; font-weight: bold; }
+        .tab-btn.active { background: var(--accent); color: #000; }
+
+        .input-box { background: var(--card); padding: 20px; border-radius: 16px; margin-bottom: 20px; border: 1px solid #334155; }
+        .grid-input { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+        .input-group label { display: block; font-size: 0.65rem; color: var(--text-dim); text-transform: uppercase; margin-bottom: 8px; font-weight: 600; }
+        input { width: 100%; padding: 12px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: var(--accent); font-size: 1.1rem; text-align: center; font-weight: bold; box-sizing: border-box; }
+
+        .btn-add { width: 100%; padding: 15px; background: var(--accent); color: #000; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; }
+
+        .history-item { background: var(--card); padding: 12px; border-radius: 12px; margin-bottom: 8px; border: 1px solid #334155; border-left: 4px solid var(--accent); }
+        .history-header { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--text-dim); border-bottom: 1px solid #334155; padding-bottom: 5px; margin-bottom: 8px; }
+        .history-body { display: grid; grid-template-columns: 1fr 1fr 1fr; text-align: center; }
+        .val-sub { font-size: 0.85rem; font-weight: bold; display: block; margin-top: 2px; }
+
+        /* Style Tombol Backup */
+        .backup-section { margin-top: 20px; padding: 15px; background: rgba(56, 189, 248, 0.05); border-radius: 12px; border: 1px dashed var(--blue); text-align: center; }
+        .btn-backup { width: 100%; padding: 10px; margin-top: 10px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 0.75rem; border: none; }
+        .btn-export { background: var(--blue); color: #000; }
+        .btn-import { background: transparent; border: 1px solid var(--blue); color: var(--blue); }
+        #fileInput { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-area">
+        <h1>KEVIN PAY</h1>
+        <button id="resetBtn" class="btn-reset" onclick="handleReset()">RESET HARIAN</button>
+    </div>
+
+    <div class="stat-card-main">
+        <small id="labelUtama">Total Keuntungan Harian</small>
+        <span id="displayCuan" class="amount f-lg">Rp 0</span>
+    </div>
+
+    <div class="detail-grid">
+        <div class="stat-card-sub">
+            <small id="labelModal">Modal Harian</small>
+            <span id="displayModal" class="amount f-md" style="color: var(--blue);">Rp 0</span>
+        </div>
+        <div class="stat-card-sub">
+            <small id="labelJual">Penjualan Harian</small>
+            <span id="displayJual" class="amount f-md" style="color: var(--accent);">Rp 0</span>
+        </div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('harian', this)">Harian</button>
+        <button class="tab-btn" onclick="switchTab('bulanan', this)">Bulanan</button>
+        <button class="tab-btn" onclick="switchTab('semua', this)">Semua</button>
+    </div>
+
+    <div class="input-box" id="inputContainer">
+        <div class="grid-input">
+            <div class="input-group">
+                <label>Harga Beli</label>
+                <input type="text" id="beli" inputmode="numeric" onkeyup="inputRibuan(this)" placeholder="Rp 0">
+            </div>
+            <div class="input-group">
+                <label>Harga Jual</label>
+                <input type="text" id="jual" inputmode="numeric" onkeyup="inputRibuan(this)" placeholder="Rp 0">
+            </div>
+        </div>
+        <button class="btn-add" onclick="tambahTransaksi()">SIMPAN TRANSAKSI</button>
+    </div>
+
+    <div id="displayArea"></div>
+
+    <div id="backupArea" style="display: none;">
+        <div class="backup-section">
+            <small style="color: var(--blue);">Keamanan Data (Database)</small>
+            <button class="btn-backup btn-export" onclick="exportData()">⬇️ EKSPOR DATABASE (CADANGAN)</button>
+            <button class="btn-backup btn-import" onclick="document.getElementById('fileInput').click()">⬆️ IMPOR DATABASE (PULIHKAN)</button>
+            <input type="file" id="fileInput" accept=".json" onchange="importData(event)">
+            <p style="font-size: 0.6rem; color: var(--text-dim); margin-top: 10px;">*Simpan file cadangan di tempat aman</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    let db = {
+        harian: JSON.parse(localStorage.getItem('kp_h_v18')) || [],
+        bulanan: JSON.parse(localStorage.getItem('kp_b_v18')) || [],
+        semua: JSON.parse(localStorage.getItem('kp_s_v18')) || []
+    };
+
+    let lastUpdate = JSON.parse(localStorage.getItem('kp_t_v18')) || { day: "", month: "" };
+    let currentMenu = 'harian';
+
+    function checkAutoReset() {
+        const now = new Date();
+        const currentDay = now.toDateString();
+        const currentMonth = now.getMonth() + "-" + now.getFullYear();
+        if (lastUpdate.day !== "" && lastUpdate.day !== currentDay) db.harian = [];
+        if (lastUpdate.month !== "" && lastUpdate.month !== currentMonth) db.bulanan = [];
+        lastUpdate.day = currentDay; lastUpdate.month = currentMonth;
+        localStorage.setItem('kp_t_v18', JSON.stringify(lastUpdate));
+        saveAll();
+    }
+
+    function inputRibuan(obj) {
+        let val = obj.value.replace(/[^,\d]/g, '').toString();
+        let split = val.split(',');
+        let sisa = split[0].length % 3;
+        let rupiah = split[0].substr(0, sisa);
+        let ribuan = split[0].substr(sisa).match(/\d{3}/gi);
+        if (ribuan) { let separator = sisa ? '.' : ''; rupiah += separator + ribuan.join('.'); }
+        obj.value = rupiah ? 'Rp ' + rupiah : '';
+    }
+
+    function parseAngka(str) { return parseFloat(str.replace(/[^0-9]/g, '')) || 0; }
+    function formatRupiah(angka) { return "Rp " + new Intl.NumberFormat('id-ID').format(angka); }
+
+    function switchTab(menu, el) {
+        currentMenu = menu;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        el.classList.add('active');
+        
+        document.getElementById('inputContainer').style.display = menu === 'semua' ? 'none' : 'block';
+        document.getElementById('backupArea').style.display = menu === 'semua' ? 'block' : 'none';
+        
+        const labelTxt = menu === 'semua' ? 'Semua' : (menu === 'harian' ? 'Harian' : 'Bulanan');
+        document.getElementById('resetBtn').innerText = 'RESET ' + menu.toUpperCase();
+        document.getElementById('labelUtama').innerText = 'Total Keuntungan ' + labelTxt;
+        render();
+    }
+
+    function tambahTransaksi() {
+        const beli = parseAngka(document.getElementById('beli').value);
+        const jual = parseAngka(document.getElementById('jual').value);
+        if (beli === 0 || jual === 0) return;
+        const now = new Date();
+        const data = { id: Date.now(), beli, jual, untung: jual - beli, waktu: now.toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'}), tanggal: now.toLocaleDateString('id-ID') };
+        db.harian.unshift(data); db.bulanan.unshift(data); db.semua.unshift(data);
+        saveAll();
+        document.getElementById('beli').value = ''; document.getElementById('jual').value = '';
+        render();
+    }
+
+    function handleReset() {
+        if (confirm(`Hapus seluruh riwayat ${currentMenu.toUpperCase()}?`)) {
+            db[currentMenu] = []; saveAll(); render();
+        }
+    }
+
+    function saveAll() {
+        localStorage.setItem('kp_h_v18', JSON.stringify(db.harian));
+        localStorage.setItem('kp_b_v18', JSON.stringify(db.bulanan));
+        localStorage.setItem('kp_s_v18', JSON.stringify(db.semua));
+    }
+
+    // FUNGSI EKSPOR (BACKUP)
+    function exportData() {
+        const dataStr = JSON.stringify(db);
+        const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+        const exportFileDefaultName = 'kevin_pay_backup_' + new Date().toLocaleDateString('id-ID') + '.json';
+        const linkElement = document.createElement('a');
+        linkElement.setAttribute('href', dataUri);
+        linkElement.setAttribute('download', exportFileDefaultName);
+        linkElement.click();
+    }
+
+    // FUNGSI IMPOR (RESTORE)
+    function importData(event) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const importedDb = JSON.parse(e.target.result);
+                if(importedDb.semua) {
+                    db = importedDb;
+                    saveAll();
+                    render();
+                    alert("✅ Data Berhasil Dipulihkan!");
+                } else {
+                    alert("❌ File tidak valid!");
+                }
+            } catch (err) {
+                alert("❌ Gagal membaca file!");
+            }
+        };
+        reader.readAsText(event.target.files[0]);
+    }
+
+    function render() {
+        const display = document.getElementById('displayArea');
+        display.innerHTML = '';
+        let tU = 0, tM = 0, tJ = 0;
+        db[currentMenu].forEach(t => {
+            tU += t.untung; tM += t.beli; tJ += t.jual;
+            display.innerHTML += `<div class="history-item"><div class="history-header"><span style="color:var(--accent); font-weight:bold;">KEVIN PAY</span><span>${t.waktu} | ${t.tanggal}</span></div><div class="history-body"><div><small>BELI</small><span class="val-sub">${formatRupiah(t.beli)}</span></div><div><small>JUAL</small><span class="val-sub">${formatRupiah(t.jual)}</span></div><div><small>UNTUNG</small><span class="val-sub" style="color:var(--success)">+${formatRupiah(t.untung)}</span></div></div></div>`;
+        });
+        document.getElementById('displayCuan').innerText = formatRupiah(tU);
+        document.getElementById('displayModal').innerText = formatRupiah(tM);
+        document.getElementById('displayJual').innerText = formatRupiah(tJ);
+    }
+    checkAutoReset(); render();
+</script>
+</body>
+</html>
